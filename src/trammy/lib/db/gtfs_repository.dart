@@ -53,8 +53,12 @@ class GTFSRepository {
   }
 
   Future<List<GTFSRoute>> getRoutes() async {
-    final rows = await dbBuilder.db.query('routes', orderBy: 'route_short_name ASC');
-
+    final rows = await dbBuilder.db.query(
+      'routes',
+      where: 'EXISTS (SELECT 1 FROM trips WHERE trips.route_id = routes.route_id)',
+      orderBy: 'route_short_name ASC',
+    );
+    
     return rows.map((r) => GTFSRoute.fromMap(r)).toList();
   }
 

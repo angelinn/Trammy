@@ -184,6 +184,14 @@ class GTFSService {
   } 
 
   static int sortRouteNumber(String a, String b) {
+    if (a.startsWith('N') && !b.startsWith('N')) {
+        return 1;
+    }
+
+    if (b.startsWith('N') && !a.startsWith('N')) {
+        return -1;
+    }
+
     final aNum = int.tryParse(a.replaceAll(RegExp(r'\D'), ''));
     final bNum = int.tryParse(b.replaceAll(RegExp(r'\D'), ''));
 
@@ -199,7 +207,7 @@ class GTFSService {
     if (aNum != null) {
       return -1; // Numbers come before pure letters (e.g. "12" before "TM")
     }
-    
+
     if (bNum != null) {
       return 1;
     }
