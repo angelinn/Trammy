@@ -39,6 +39,12 @@ class GTFSService {
   static List<GTFSStopRouteInfo> stops = [];
   static List<GTFSStopRouteInfo> stopsByCode = [];
   static Map<String, GTFSRoute> routesById = {};
+
+  static List<GTFSRoute> buses = [];
+  static List<GTFSRoute> trolleys = [];
+  static List<GTFSRoute> trams = [];
+  static List<GTFSRoute> subway = [];
+
   static Map<String, GTFSTrip> trips = {};
   static final GTFSRepository repo = GTFSRepository();
   static final Map<String, DateTime> predictedArrivals = {};
@@ -52,6 +58,7 @@ class GTFSService {
   };
 
   static DateTime? lastUpdated;
+  static final ValueNotifier<bool> isDataLoaded = ValueNotifier(false);
 
   /// Fetch and parse trip updates
   static Future<void> fetchTripUpdates() async {
@@ -174,6 +181,30 @@ class GTFSService {
       workingDirectory: (await getDatabasesPath()),
       force: force
     );
+  } 
+
+  static int sortRouteNumber(String a, String b) {
+    final aNum = int.tryParse(a.replaceAll(RegExp(r'\D'), ''));
+    final bNum = int.tryParse(b.replaceAll(RegExp(r'\D'), ''));
+
+    if (aNum != null && bNum != null) {
+      final numCompare = aNum.compareTo(bNum);
+      if (numCompare != 0) {
+        return numCompare;
+      }
+
+      return a.compareTo(b); // Tie-breaker: puts "12" before "12A"
+    }
+
+    if (aNum != null) {
+      return -1; // Numbers come before pure letters (e.g. "12" before "TM")
+    }
+    
+    if (bNum != null) {
+      return 1;
+    }
+
+    return a.compareTo(b); // Both have no digits
   }
 
   /// Example query: get all stops
@@ -198,9 +229,32 @@ class GTFSService {
     stopsByCode = stopsByCodeMap.values.map((v) => v.first).toList();
 
     final routes = (await repo?.getRoutes())!;
-    routesById = {
-      for (final r in routes) r.routeId: r,
-    };
+    for (final route in routes) {
+      routesById[route.routeId] = route;
+
+      final type = SofiaExceptions.getRealType(route);
+      switch (type) {
+        case TransportType.tram:
+          trams.add(route);
+          break;
+        case TransportType.bus:
+          buses.add(route);
+          break;
+        case TransportType.trolley:
+          trolleys.add(route);
+          break;
+        case TransportType.subway:
+          subway.add(route);
+          break;
+        default:
+          break;
+      }
+    }
+
+    trams.sort((a, b) => sortRouteNumber(a.routeShortName!, b.routeShortName!));
+    buses.sort((a, b) => sortRouteNumber(a.routeShortName!, b.routeShortName!));
+    trolleys.sort((a, b) => sortRouteNumber(a.routeShortName!, b.routeShortName!));
+    subway.sort((a, b) => sortRouteNumber(a.routeShortName!, b.routeShortName!));
 
     final dbTrips = await repo.getTrips();
     for (final trip in dbTrips) {
@@ -211,6 +265,7 @@ class GTFSService {
       'Loaded ${stops.length} stops and ${routes.length} routes from database',
     );
 
+    isDataLoaded.value = true;
     return stopsByCode;
   }
 
