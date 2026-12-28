@@ -16,7 +16,6 @@ void main() async {
   bool dbLoaded = prefs.getBool('dbLoaded') ?? false;
 
   runApp(MyApp(dbLoaded: dbLoaded));
-
 }
 
 @pragma('vm:entry-point')

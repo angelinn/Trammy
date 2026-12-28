@@ -5,6 +5,7 @@ import 'package:trammy/screens/favourites_screen.dart';
 import 'package:trammy/screens/map/map_screen.dart';
 import 'package:trammy/screens/settings_screen.dart';
 import 'package:trammy/services/app_update_service.dart';
+import 'package:trammy/screens/lines_screen.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -26,6 +27,7 @@ class MainScreenState extends State<MainScreen> {
     screens = [
       MapScreen(title: 'Map Screen', key: mapKey),
       FavouritesScreen(onFavouriteSelected: onFavouriteSelected),
+      LinesScreen(),
       SettingsScreen(key: settingsKey),
     ];
 
@@ -100,6 +102,11 @@ class MainScreenState extends State<MainScreen> {
           NavigationDestination(
             icon: Icon(Icons.favorite),
             label: 'Любими',
+          ),
+           NavigationDestination(
+            icon: Icon(Icons.schedule_outlined),
+            selectedIcon: Icon(Icons.schedule),
+            label: 'Линии',
           ),
           NavigationDestination(
             icon: Icon(Icons.settings_outlined),
