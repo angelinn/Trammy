@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:trammy/screens/schedule_screen.dart';
 import 'package:trammy/services/common.dart';
 import 'package:trammy/services/gtfs_service.dart';
 
@@ -69,7 +70,9 @@ class LinesScreenState extends State<LinesScreen> {
                             clipBehavior: Clip.antiAlias,
                             child: InkWell(
                               onTap: () {
-                                // TODO: Navigate to line details / stops
+                                Navigator.of(context).push(MaterialPageRoute(
+                                  builder: (context) => ScheduleScreen(route: route)
+                                ));
                               },
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(

@@ -382,4 +382,20 @@ class GTFSService {
 
     return shapes;
   }
+
+  static Future<Map<String, List<String>> > getSortedStopIdsByTrip({required List<String> tripIds}) async {
+    return await repo.getSortedStopIdsByTrip(tripIds: tripIds);
+  }
+
+  static Future<List<GTFSStopTimeData>> getStopTimesForSingleStop({
+    required List<String> tripIds,
+    required String stopId,
+    required DateTime date,
+  }) async {
+    return await repo.getStopTimesForSingleStop(
+      tripIds: tripIds,
+      stopId: stopId,
+      date: date,
+    );
+  }
 }

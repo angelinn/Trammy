@@ -71,6 +71,7 @@ class GTFSStopTimeData {
   final String? routeShortName;
   final int? routeType;
   final String? routeColor;
+  final String? stopName;
 
   GTFSStopTimeData({
     required this.tripId,
@@ -83,6 +84,7 @@ class GTFSStopTimeData {
     this.routeShortName,
     this.routeType,
     this.routeColor,
+    this.stopName
   });
 
   /// Convert database row → object
@@ -105,6 +107,7 @@ class GTFSStopTimeData {
               ? int.parse(map['route_type'].toString())
               : null,
       routeColor: map['route_color'] as String?,
+      stopName: map['stop_name'] as String?,
     );
   }
 

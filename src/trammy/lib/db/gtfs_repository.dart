@@ -132,4 +132,73 @@ final rows = await dbBuilder.db.rawQuery(
     final rows = await dbBuilder.db.query('shapes', where: 'shape_id = ?', whereArgs: [shapeId]);
     return rows.map((r) => GTFSShape.fromMap(r)).toList();
   }
+  Future<Map<String, List<String>>> getSortedStopIdsByTrip({
+    required List<String> tripIds,
+  }) async {
+    if (tripIds.isEmpty) return {};
+
+    final placeholders = List.filled(tripIds.length, '?').join(', ');
+    final sql = '''
+      SELECT trip_id, stop_id, stop_sequence
+      FROM stop_times
+      WHERE trip_id IN ($placeholders)
+      ORDER BY trip_id, CAST(stop_sequence AS INTEGER) ASC
+    ''';
+
+    final rows = await dbBuilder.db.rawQuery(sql, tripIds);
+
+    final byTrip = <String, List<String>>{};
+    for (final row in rows) {
+      final tripId = row['trip_id'] as String;
+      final stopId = row['stop_id'] as String;
+      byTrip.putIfAbsent(tripId, () => []).add(stopId);
+    }
+    return byTrip;
+  }
+
+  Future<List<GTFSStopTimeData>> getStopTimesForSingleStop({
+  required List<String> tripIds,
+  required String stopId,
+  required DateTime date,
+}) async {
+  if (tripIds.isEmpty) return const [];
+
+  final yyyymmdd = _formatGtfsDate(date);
+  final placeholders = List.filled(tripIds.length, '?').join(', ');
+
+  final sql = '''
+    SELECT
+      st.trip_id,
+      st.arrival_time,
+      st.departure_time,
+      st.stop_sequence,
+      st.stop_id
+    FROM stop_times st
+    INNER JOIN trips t ON t.trip_id = st.trip_id
+    WHERE st.stop_id = ?
+      AND st.trip_id IN ($placeholders)
+      AND EXISTS (
+        SELECT 1
+        FROM calendar_dates cd
+        WHERE cd.service_id = t.service_id
+          AND cd.date = ?
+          AND cd.exception_type = 1
+      )
+    ORDER BY st.departure_time ASC
+  ''';
+
+  final rows = await dbBuilder.db.rawQuery(
+    sql,
+    [stopId, ...tripIds, yyyymmdd],
+  );
+
+  return rows.map((r) => GTFSStopTimeData.fromMap(r)).toList();
+}
+
+  String _formatGtfsDate(DateTime date) {
+    final y = date.year.toString().padLeft(4, '0');
+    final m = date.month.toString().padLeft(2, '0');
+    final d = date.day.toString().padLeft(2, '0');
+    return '$y$m$d';
+  }
 }
