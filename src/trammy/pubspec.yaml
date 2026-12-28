@@ -54,6 +54,7 @@ dependencies:
   dio: ^5.9.2
   open_file: ^3.5.11
   permission_handler: ^12.0.1
+  snowfall_or_anythings: ^0.0.9
 
 dev_dependencies:
   flutter_test:

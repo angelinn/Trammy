@@ -16,6 +16,7 @@ import 'package:trammy/services/app_update_service.dart';
     bool wifiOnly = true;
     bool autoUpdate = true;
     bool updateNotifications = true;
+    bool holidayMode = true;
     String lastUpdated = 'Непознато';
     bool loading = true;
     String currentVersion = '';
@@ -28,6 +29,7 @@ import 'package:trammy/services/app_update_service.dart';
         wifiOnly = prefs.getBool('settings_wifi_only') ?? true;
         autoUpdate = prefs.getBool('settings_auto_update') ?? true;
         updateNotifications = prefs.getBool('settings_update_notifications') ?? true;
+        holidayMode = prefs.getBool('settings_holiday_mode') ?? true;
         final ts = prefs.getInt('settings_last_updated');
         if (ts != null) {
           final dt = DateTime.fromMillisecondsSinceEpoch(ts);
@@ -276,6 +278,18 @@ import 'package:trammy/services/app_update_service.dart';
                                           'settings_update_notifications', val);
                                     }
                                   : null,
+                            ),
+                            _Divider(),
+                            SwitchRow(
+                              icon: Icons.wifi_rounded,
+                              iconColor: theme.colorScheme.primary,
+                              title: 'Празничен режим',
+                              subtitle: '(Декември - Януари)',
+                              value: holidayMode,
+                              onChanged: (val) async {
+                                      setState(() => holidayMode = val);
+                                      await saveBool('settings_holiday_mode', val);
+                                    }
                             ),
                           ],
                         ),

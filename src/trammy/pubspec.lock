@@ -781,6 +781,14 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  snowfall_or_anythings:
+    dependency: "direct main"
+    description:
+      name: snowfall_or_anythings
+      sha256: "90a3847a3a18e267856a907e04823a11fad9d2225b6d783dc8733212f0a054fd"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.0.9"
   source_span:
     dependency: transitive
     description:

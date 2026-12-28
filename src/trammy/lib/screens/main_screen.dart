@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:snowfall_or_anythings/snowfall_or_anythings.dart';
 import 'package:trammy/db/favourites_repository.dart';
 import 'package:trammy/models/favourite.dart';
 import 'package:trammy/screens/favourites_screen.dart';
@@ -16,6 +18,7 @@ class MainScreen extends StatefulWidget {
 
 class MainScreenState extends State<MainScreen> {
   int selectedIndex = 0;
+  bool holidaySeason = false;
   final GlobalKey<MapScreenState> mapKey = GlobalKey<MapScreenState>();   
   final GlobalKey<SettingsScreenState> settingsKey = GlobalKey<SettingsScreenState>(); 
 
@@ -32,6 +35,18 @@ class MainScreenState extends State<MainScreen> {
     ];
 
     FavouritesRepository.instance.load();
+
+    SharedPreferences.getInstance().then((prefs) async {
+      final holidayMode = prefs.getBool('settings_holiday_mode') ?? true;
+      if (holidayMode) {
+        final now = DateTime.now();
+        if (now.month == 12 || now.month == 1) {
+          setState(() {
+            holidaySeason = true;
+          });
+        }
+      }
+    });
     checkForUpdate();
   }
 
@@ -86,7 +101,9 @@ class MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return Stack(
+      children: [
+        Scaffold(
       body: IndexedStack(
         index: selectedIndex,
         children: screens,
@@ -115,6 +132,15 @@ class MainScreenState extends State<MainScreen> {
           ),
         ],
       )
+    ),
+    if (holidaySeason)
+      Positioned.fill(
+        child: SnowfallOrAnythings(
+          particleType: ParticleType.snowflake,
+          particleColor: Colors.lightBlue[200]!,
+          numberOfParticles: 50,
+          ),
+    ),]
     );
   }
 }
