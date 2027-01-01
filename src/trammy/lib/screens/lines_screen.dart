@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:trammy/models/gtfs/route.dart';
 import 'package:trammy/screens/schedule_screen.dart';
 import 'package:trammy/services/common.dart';
 import 'package:trammy/services/gtfs_service.dart';
@@ -8,13 +9,45 @@ class LinesScreen extends StatefulWidget {
   State<LinesScreen> createState() => LinesScreenState();
 }
 
-class LinesScreenState extends State<LinesScreen> {
+class TabInfo {
+  final String header;
+  final IconData icon;
+  final List<GTFSRoute> Function() getRoutes;
+  List<GTFSRoute> filteredRoutes;
+
+  TabInfo(this.header, this.icon, this.getRoutes, this.filteredRoutes);
+}
+
+class LinesScreenState extends State<LinesScreen> with SingleTickerProviderStateMixin {
+    
+
   static final tabs = [
-    ('Трамваи', Icons.tram, () => GTFSService.trams),
-    ('Тролеи', Icons.directions_bus_filled, () => GTFSService.trolleys),
-    ('Автобуси', Icons.directions_bus, () => GTFSService.buses),
-    ('Метро', Icons.subway, () => GTFSService.subway),
+    TabInfo('Трамваи', Icons.tram, () => GTFSService.trams, GTFSService.trams),
+    TabInfo('Тролеи', Icons.directions_bus_filled, () => GTFSService.trolleys, GTFSService.trolleys),
+    TabInfo('Автобуси', Icons.directions_bus, () => GTFSService.buses, GTFSService.buses),
+    TabInfo('Метро', Icons.subway, () => GTFSService.subway, GTFSService.subway),
   ];
+
+  late final TabController tabController;
+
+  @override
+  void initState() {
+    super.initState();
+
+    GTFSService.isDataLoaded.addListener(() {
+      if (GTFSService.isDataLoaded.value) {
+        setState(() {
+          tabs[tabController.index].filteredRoutes = tabs[tabController.index].getRoutes().toList();
+        });
+      }
+    });
+
+    tabController = TabController(length: tabs.length, vsync: this)..addListener(() {
+      setState(() {
+        tabs[tabController.index].filteredRoutes = tabs[tabController.index].getRoutes().toList();
+      });
+    });
+  }
 
   String formatRouteName(String rawName) {
     final parts = rawName.split(' - ').map((p) => p.trim()).toList();
@@ -29,9 +62,7 @@ class LinesScreenState extends State<LinesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: tabs.length,
-      child: Scaffold(
+    return Scaffold(
         appBar: AppBar(
           title: const Text('Линии'),
           centerTitle: true,
@@ -39,109 +70,154 @@ class LinesScreenState extends State<LinesScreen> {
         ),
         body: Column(
           children: [
-            TabBar(tabs: tabs.map((tab) => Tab(text: tab.$1)).toList()),
-            Expanded(
-              child: ValueListenableBuilder<bool>(
-                valueListenable: GTFSService.isDataLoaded,
-                builder: (context, loaded, child) {
-                  if (!loaded) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-
-                  return TabBarView(
-                    children: tabs.asMap().entries.map((entry) {
-                      final tab = entry.value;
-                      final routes = tab.$3();
-                      final colorScheme = Theme.of(context).colorScheme;
-                      final textTheme = Theme.of(context).textTheme;
-
-                      return ListView.separated(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                        itemCount: routes.length,
-                        separatorBuilder: (context, index) =>
-                            const SizedBox(height: 10),
-                        itemBuilder: (context, index) {
-                          final route = routes[index];
-
-                          return Material(
-                            color: colorScheme.surfaceContainerLow,
-                            borderRadius: BorderRadius.circular(16),
-                            clipBehavior: Clip.antiAlias,
-                            child: InkWell(
-                              onTap: () {
-                                Navigator.of(context).push(MaterialPageRoute(
-                                  builder: (context) => ScheduleScreen(route: route)
-                                ));
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 12,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      constraints: const BoxConstraints(
-                                        minWidth: 52,
-                                      ),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 6,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: colorFromHex(route.routeColor!),
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                      child: Text(
-                                        route.routeShortName ?? '?',
-                                        textAlign: TextAlign.center,
-                                        style: textTheme.titleSmall?.copyWith(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w700,
-                                          letterSpacing: 0.2,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 14),
-                                    // Route name
-                                    Expanded(
-                                      child: Text(
-                                        route.routeLongName != null
-                                            ? formatRouteName(
-                                                route.routeLongName!,
-                                              )
-                                            : '',
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: textTheme.bodyLarge?.copyWith(
-                                          color: colorScheme.onSurface,
-                                          height: 1.25,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    // Subtle chevron
-                                    Icon(
-                                      Icons.chevron_right_rounded,
-                                      color: colorScheme.onSurfaceVariant,
-                                      size: 22,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      );
-                    }).toList(),
-                  );
-                },
-              ),
+            TabBar(
+              tabs: tabs.map((tab) => Tab(text: tab.header)).toList(),
+              controller: tabController
             ),
+
+            Expanded(
+              child: tabs[tabController.index].filteredRoutes.isEmpty ? 
+                  const Center(child: CircularProgressIndicator()) :
+                  Column(
+                    children: [
+                      Padding(
+                        padding: EdgeInsetsGeometry.fromLTRB(16, 10, 16, 0),
+                        child: SearchBar(
+                          hintText: 'Търсене на линия',
+                          leading: const Icon(Icons.search),
+                          padding: const WidgetStatePropertyAll<EdgeInsets>(
+                            EdgeInsets.symmetric(horizontal: 16),
+                          ),
+                          shape: WidgetStatePropertyAll<RoundedRectangleBorder>(
+                            RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          onChanged: (query) {
+                            final filtered = tabs[tabController.index].getRoutes().where(
+                                    (route) =>
+                                      (route.routeShortName
+                                          !.toLowerCase()
+                                          .contains(query.toLowerCase())) ||
+                                      (route.routeLongName
+                                          !.toLowerCase()
+                                          .contains(query.toLowerCase()))
+                                );
+                        
+                            setState(() {
+                              tabs[tabController.index].filteredRoutes = filtered.toList();
+                            });
+                        },
+                      )),
+
+                      Expanded(
+                        child: TabBarView(
+                          controller: tabController,
+                          children: tabs.asMap().entries.map((entry) {
+                            final colorScheme = Theme.of(context).colorScheme;
+                            final textTheme = Theme.of(context).textTheme;
+
+                            return ListView.separated(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              padding: const EdgeInsets.fromLTRB(
+                                16,
+                                12,
+                                16,
+                                24,
+                              ),
+                              itemCount: entry.value.filteredRoutes.length,
+                              separatorBuilder: (context, index) =>
+                                  const SizedBox(height: 10),
+                              itemBuilder: (context, index) {
+                                final route = entry.value.filteredRoutes[index];
+
+                                return Material(
+                                  color: colorScheme.surfaceContainerLow,
+                                  borderRadius: BorderRadius.circular(16),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: InkWell(
+                                    onTap: () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (context) =>
+                                              ScheduleScreen(route: route),
+                                        ),
+                                      );
+                                    },
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 12,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Container(
+                                            constraints: const BoxConstraints(
+                                              minWidth: 52,
+                                            ),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 6,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: colorFromHex(
+                                                route.routeColor!,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                            ),
+                                            child: Text(
+                                              route.routeShortName ?? '?',
+                                              textAlign: TextAlign.center,
+                                              style: textTheme.titleSmall
+                                                  ?.copyWith(
+                                                    color: Colors.white,
+                                                    fontWeight: FontWeight.w700,
+                                                    letterSpacing: 0.2,
+                                                  ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 14),
+                                          // Route name
+                                          Expanded(
+                                            child: Text(
+                                              route.routeLongName != null
+                                                  ? formatRouteName(
+                                                      route.routeLongName!,
+                                                    )
+                                                  : '',
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: textTheme.bodyLarge
+                                                  ?.copyWith(
+                                                    color:
+                                                        colorScheme.onSurface,
+                                                    height: 1.25,
+                                                  ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          // Subtle chevron
+                                          Icon(
+                                            Icons.chevron_right_rounded,
+                                            color: colorScheme.onSurfaceVariant,
+                                            size: 22,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ],
+                  )
+              ),
           ],
         ),
-      ),
     );
   }
 }
