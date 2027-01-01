@@ -11,7 +11,7 @@ class LineSearchBar extends StatelessWidget {
     return Padding(
       padding: EdgeInsetsGeometry.fromLTRB(16, 10, 16, 10),
       child: SearchBar(
-        hintText: 'Търсене на линия',
+        hintText: 'Търсене по номер или табло...',
         leading: const Icon(Icons.search),
         controller: controller,
         padding: const WidgetStatePropertyAll<EdgeInsets>(

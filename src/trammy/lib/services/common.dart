@@ -42,7 +42,7 @@ Color transportTypeToColor(TransportType transportType) {
   if (!GTFSService.isDataLoaded.value) {
     return Colors.grey;
   }
-  
+
   switch (transportType) {
     case TransportType.bus:
       return colorFromHex(GTFSService.buses.first.routeColor!);
@@ -93,15 +93,62 @@ double bearingBetween(double lat1, double lon1, double lat2, double lon2) {
 }
 
 
-String formatRouteName(String rawName) {
+List<String> formatRouteName(String rawName) {
   final parts = rawName.split(' - ').map((p) => p.trim()).toList();
 
+  String pairs = rawName;
   if (parts.length == 3 &&
       parts.first.toLowerCase() == parts.last.toLowerCase()) {
-    return '${parts[0]} – ${parts[1]}';
+    
+    pairs = '${parts[0]} – ${parts[1]}';
   }
 
-  return rawName;
+  const keywords = {
+    'ж.к.',
+    'кв.',
+    'ул.',
+    'бул.',
+    'пл.',
+    'с.'
+  };
+
+  final splitPairs = pairs.split(RegExp(r'\s[–—−-]\s')).map((p) => p.trim()).toList();
+
+  List<String> resultPairs = [];
+
+  for (final pair in splitPairs) {
+    List<String> filteredWords = [];
+    final words = pair.split(' ').where((w) => w.isNotEmpty);
+    for (final word in words) {
+      bool found = false;
+      for (final keyword in keywords) {
+        if (word.toLowerCase().contains(keyword) && word.toLowerCase() != keyword) {
+          final fixedWord = word.toLowerCase().split(keyword)[1];
+          filteredWords.add(keyword.toLowerCase());
+
+          if (fixedWord.isNotEmpty) {
+            filteredWords.add("${fixedWord[0].toUpperCase()}${fixedWord.substring(1)}");
+          }
+
+          found = true;
+          break;
+        }
+        else if (word.toLowerCase() == keyword) {
+          filteredWords.add(word.toLowerCase());
+
+          found = true;
+          break;
+        }
+      }
+      if (!found) {
+        filteredWords.add("${word[0].toUpperCase()}${word.substring(1).toLowerCase()}");
+      }
+    }
+
+    resultPairs.add(filteredWords.join(' '));
+  }
+
+  return resultPairs;
 } 
 
 
