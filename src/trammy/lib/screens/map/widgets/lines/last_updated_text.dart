@@ -35,7 +35,7 @@ class LastUpdatedTextState extends State<LastUpdatedText> {
 
     if (lastUpdated != null) {
       lastUpdatedString = 
-        '${lastUpdated!.day.toString().padLeft(2, '0')}.${lastUpdated!.month.toString().padLeft(2, '0')}.${lastUpdated!.year}  '
+        '${lastUpdated!.day.toString().padLeft(2, '0')}.${lastUpdated!.month.toString().padLeft(2, '0')}.${lastUpdated!.year} · '
         '${lastUpdated!.hour.toString().padLeft(2, '0')}:${lastUpdated!.minute.toString().padLeft(2, '0')}';
     
       if (DateTime.now().difference(lastUpdated!) > const Duration(days: 1)) {
@@ -43,30 +43,27 @@ class LastUpdatedTextState extends State<LastUpdatedText> {
       }
     }
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 10, 0, 10),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.info_outline,
-            size: 16,
-            color: lastUpdatedColor,
-          ),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              'Обновено на $lastUpdatedString',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: lastUpdatedColor,
-                fontWeight: FontWeight.w400,
-              ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          Icons.info_outline,
+          size: 16,
+          color: lastUpdatedColor,
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            'Обновено на $lastUpdatedString',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: lastUpdatedColor,
+              fontWeight: FontWeight.w400,
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

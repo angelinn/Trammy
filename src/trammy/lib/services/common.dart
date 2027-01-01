@@ -2,6 +2,10 @@ import 'dart:io';
 import 'dart:ui';
 import 'dart:math';
 
+import 'package:flutter/material.dart';
+import 'package:trammy/models/gtfs/stop.dart';
+import 'package:trammy/services/gtfs_service.dart';
+
 int? parseInt(dynamic value) {
   if (value == null) return null;
   if (value is int) return value;
@@ -17,6 +21,55 @@ Color colorFromHex(String hexString) {
     buffer.write('ff'); // add opacity if missing
   buffer.write(hexString.replaceFirst('#', ''));
   return Color(int.parse(buffer.toString(), radix: 16));
+}
+
+String transportTypeToString(TransportType transportType) {
+  switch (transportType) {
+    case TransportType.bus:
+      return 'Автобус';
+    case TransportType.tram:
+      return 'Трамвай';
+    case TransportType.trolley:
+      return 'Тролей';
+    case TransportType.subway:
+      return 'Метро';
+    default:
+      return 'Неизвестен';
+  }
+}
+
+Color transportTypeToColor(TransportType transportType) {
+  if (!GTFSService.isDataLoaded.value) {
+    return Colors.grey;
+  }
+  
+  switch (transportType) {
+    case TransportType.bus:
+      return colorFromHex(GTFSService.buses.first.routeColor!);
+    case TransportType.tram:
+      return colorFromHex(GTFSService.trams.first.routeColor!);
+    case TransportType.trolley:
+      return colorFromHex(GTFSService.trolleys.first.routeColor!);
+    case TransportType.subway:
+      return colorFromHex(GTFSService.subway.first.routeColor!);
+    default:
+      return Colors.grey;
+  }
+}
+
+IconData transportTypeToIcon(TransportType transportType) {
+  switch (transportType) {
+    case TransportType.bus:
+      return Icons.directions_bus;
+    case TransportType.tram:
+      return Icons.tram;
+    case TransportType.trolley:
+      return Icons.directions_bus_filled;
+    case TransportType.subway:
+      return Icons.subway;
+    default:
+      return Icons.directions_bus;
+  }
 }
 
 DateTime fromUnixTime(int unixTime) { 
