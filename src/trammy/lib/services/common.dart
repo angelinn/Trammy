@@ -40,6 +40,18 @@ double bearingBetween(double lat1, double lon1, double lat2, double lon2) {
 }
 
 
+String formatRouteName(String rawName) {
+  final parts = rawName.split(' - ').map((p) => p.trim()).toList();
+
+  if (parts.length == 3 &&
+      parts.first.toLowerCase() == parts.last.toLowerCase()) {
+    return '${parts[0]} – ${parts[1]}';
+  }
+
+  return rawName;
+} 
+
+
 class DebugLogger {
   static Future<void> append(String message) async {
     try {
