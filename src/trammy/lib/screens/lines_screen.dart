@@ -28,7 +28,9 @@ class LinesScreenState extends State<LinesScreen> with SingleTickerProviderState
     TabInfo('Метро', Icons.subway, () => GTFSService.subway, GTFSService.subway),
   ];
 
+  bool loaded = false;
   late final TabController tabController;
+  final TextEditingController searchController = TextEditingController();
 
   @override
   void initState() {
@@ -38,11 +40,13 @@ class LinesScreenState extends State<LinesScreen> with SingleTickerProviderState
       if (GTFSService.isDataLoaded.value) {
         setState(() {
           tabs[tabController.index].filteredRoutes = tabs[tabController.index].getRoutes().toList();
+          loaded = true;
         });
       }
     });
 
     tabController = TabController(length: tabs.length, vsync: this)..addListener(() {
+      searchController.clear();
       setState(() {
         tabs[tabController.index].filteredRoutes = tabs[tabController.index].getRoutes().toList();
       });
@@ -76,7 +80,7 @@ class LinesScreenState extends State<LinesScreen> with SingleTickerProviderState
             ),
 
             Expanded(
-              child: tabs[tabController.index].filteredRoutes.isEmpty ? 
+              child: !loaded ? 
                   const Center(child: CircularProgressIndicator()) :
                   Column(
                     children: [
@@ -85,6 +89,7 @@ class LinesScreenState extends State<LinesScreen> with SingleTickerProviderState
                         child: SearchBar(
                           hintText: 'Търсене на линия',
                           leading: const Icon(Icons.search),
+                          controller: searchController,
                           padding: const WidgetStatePropertyAll<EdgeInsets>(
                             EdgeInsets.symmetric(horizontal: 16),
                           ),
