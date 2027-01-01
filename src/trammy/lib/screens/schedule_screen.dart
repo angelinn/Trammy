@@ -199,8 +199,13 @@ Widget build(BuildContext context) {
                       border: OutlineInputBorder(),
                     ),
                     items: stopIds.map((stopId) {
-                      final stopName =
-                          GTFSService.stops.firstWhere((stop) => stop.stopId == stopId).stopName ?? stopId;
+                      String stopName = stopId;
+                      try {
+                        stopName = GTFSService.stops.firstWhere((stop) => stop.stopId == stopId).stopName ?? stopId;
+                      } catch (e) {
+                        DebugLogger.append('Error finding stop name for stopId $stopId: $e');
+                      }
+
                       return DropdownMenuItem<String>(
                         value: stopId,
                         child: Text(
